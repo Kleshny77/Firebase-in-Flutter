@@ -24,13 +24,12 @@
 
 - **Authentication** — авторизация пользователей
 - **Cloud Firestore** — NoSQL база данных
-- **Realtime Database** — real-time БД
-- **Storage** — хранение файлов
+- **Analytics** — аналитика поведения
+- **Crashlytics** — отслеживание ошибок
 - **Cloud Functions** — серверный код
 - **Cloud Messaging** — push-уведомления
-- **Analytics** — аналитика
-- **Crashlytics** — отслеживание ошибок
 - **Remote Config** — удалённая конфигурация
+- **Storage** — хранение файлов
 
 ---
 
@@ -72,11 +71,7 @@ await FirebaseAuth.instance.createUserWithEmailAndPassword(
   email: email,
   password: password,
 );
-```
 
-## Вход
-
-```dart
 await FirebaseAuth.instance.signInWithEmailAndPassword(
   email: email,
   password: password,
@@ -118,57 +113,101 @@ FirebaseAuth.instance.authStateChanges().listen((user) {
 
 # Cloud Firestore
 
-NoSQL база данных с real-time синхронизацией
+NoSQL документо-ориентированная база данных
+
+## Ключевые концепции
+
+- **Коллекция** — контейнер для документов (аналог таблицы)
+- **Документ** — JSON-объект с данными (аналог строки)
+- **Подколлекция** — коллекция внутри документа (вложенность)
+- **Поле** — ключ-значение внутри документа
 
 ## Особенности
 
 - **Real-time** — изменения мгновенно на всех устройствах
-- **Офлайн** — работает без интернета, синхронизируется позже
-- **Масштабируемость** — автоматическое масштабирование
+- **Офлайн** — работает без интернета
+- **Подколлекции** — бесконечная вложенность данных
 
-## Структура данных
+---
+
+# Firestore — Структура данных
 
 ```
-Firestore
-├── users (коллекция)
-│   ├── user_001 (документ)
-│   │   ├── name: "Иван"
-│   │   └── email: "ivan@mail.ru"
-│   └── user_002
-└── posts (коллекция)
-    └── post_001
-        ├── title: "Мой пост"
-        └── likes: 42
+firestore/
+├── users/                        ← коллекция
+│   └── {userId}/                 ← документ
+│       ├── email: "ivan@mail.ru"
+│       ├── createdAt: Timestamp
+│       ├── tasksCount: 5
+│       │
+│       └── tasks/                ← подколлекция
+│           ├── {taskId}/         ← документ
+│           │   ├── title: "Купить молоко"
+│           │   ├── completed: false
+│           │   ├── priority: "high"
+│           │   └── createdAt: Timestamp
+│           │
+│           └── {taskId}/
+│               └── ...
 ```
+
+**Путь к задаче:** `users/{userId}/tasks/{taskId}`
+
+---
+
+# Firestore — Типы данных
+
+- **String** — `"текст"`
+- **Number** — `42`, `3.14`
+- **Boolean** — `true`, `false`
+- **Timestamp** — дата и время
+- **Array** — `["a", "b", "c"]`
+- **Map** — `{ "key": "value" }`
+- **Reference** — ссылка на другой документ
+- **GeoPoint** — координаты
+- **null**
 
 ---
 
 # Firestore — Код
 
+## Ссылка на подколлекцию
+
+```dart
+final tasksRef = FirebaseFirestore.instance
+    .collection('users')
+    .doc(userId)
+    .collection('tasks');
+```
+
 ## Добавление документа
 
 ```dart
-await FirebaseFirestore.instance.collection('users').add({
-  'name': 'Иван',
-  'email': 'ivan@mail.ru',
+await tasksRef.add({
+  'title': title,
+  'completed': false,
   'createdAt': FieldValue.serverTimestamp(),
 });
 ```
 
-## Получение данных
+## Обновление документа
 
 ```dart
-final snapshot = await FirebaseFirestore.instance
-    .collection('users')
-    .where('name', isEqualTo: 'Иван')
-    .get();
+await tasksRef.doc(taskId).update({
+  'completed': true,
+  'completedAt': FieldValue.serverTimestamp(),
+});
 ```
 
-## Real-time подписка
+---
+
+# Firestore — Запросы
+
+## Real-time подписка (Stream)
 
 ```dart
-FirebaseFirestore.instance
-    .collection('users')
+tasksRef
+    .orderBy('createdAt', descending: true)
     .snapshots()
     .listen((snapshot) {
       for (var doc in snapshot.docs) {
@@ -177,63 +216,116 @@ FirebaseFirestore.instance
     });
 ```
 
----
-
-# Firebase Storage
-
-Облачное хранилище для файлов
-
-## Возможности
-
-- Загрузка/скачивание файлов
-- Отслеживание прогресса
-- Генерация публичных URL
-- Интеграция с Security Rules
-
-## Загрузка файла
+## Фильтрация
 
 ```dart
-final ref = FirebaseStorage.instance.ref('images/photo.jpg');
-await ref.putFile(file);
-final url = await ref.getDownloadURL();
+tasksRef
+    .where('completed', isEqualTo: false)
+    .where('priority', isEqualTo: 'high')
+    .get();
 ```
 
-## Удаление файла
+## Инкремент счётчика
 
 ```dart
-await FirebaseStorage.instance.ref('images/photo.jpg').delete();
+await userRef.update({
+  'tasksCount': FieldValue.increment(1),
+});
 ```
 
 ---
 
 # Firebase Analytics
 
-Бесплатная аналитика поведения пользователей
+Бесплатный инструмент для понимания поведения пользователей
 
-## Автоматические события
+## Зачем нужна аналитика?
 
-- `first_open` — первый запуск
+- **Понять пользователей** — как используют приложение
+- **Найти проблемы** — где пользователи уходят
+- **Измерить успех** — конверсии, retention
+- **Принимать решения** — на основе данных, а не догадок
+
+## Что даёт Firebase Analytics
+
+- Бесплатно и без ограничений
+- Автоматический сбор базовых событий
+- Интеграция с другими сервисами Firebase
+- Экспорт в BigQuery для глубокого анализа
+
+---
+
+# Analytics — Автоматические события
+
+Firebase собирает без единой строки кода:
+
+- `first_open` — первый запуск приложения
 - `session_start` — начало сессии
 - `screen_view` — просмотр экрана
-- `app_update` — обновление
+- `app_update` — обновление приложения
+- `app_remove` — удаление приложения
+- `os_update` — обновление ОС
+- `app_clear_data` — очистка данных
 
-## Кастомные события
+## Автотрекинг экранов
 
 ```dart
-await FirebaseAnalytics.instance.logEvent(
-  name: 'purchase',
-  parameters: {'item': 'premium', 'price': 299},
+MaterialApp(
+  navigatorObservers: [
+    FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance),
+  ],
+)
+```
+
+---
+
+# Analytics — Кастомные события
+
+## Логирование событий
+
+```dart
+analytics.logEvent(
+  name: 'task_created',
 );
+
+analytics.logEvent(
+  name: 'task_completed',
+  parameters: {'priority': 'high'},
+);
+```
+
+## Стандартные события
+
+```dart
+analytics.logLogin(loginMethod: 'email');
+analytics.logSignUp(signUpMethod: 'google');
+analytics.logShare(contentType: 'article', itemId: '123');
 ```
 
 ## User Properties
 
 ```dart
-await FirebaseAnalytics.instance.setUserProperty(
-  name: 'subscription',
-  value: 'premium',
-);
+analytics.setUserProperty(name: 'plan', value: 'premium');
 ```
+
+---
+
+# Analytics — Воронки и когорты
+
+## Пример воронки
+
+1. `app_open` — открыли приложение
+2. `sign_up` — зарегистрировались
+3. `task_created` — создали первую задачу
+4. `task_completed` — выполнили задачу
+
+## Что можно узнать
+
+- На каком шаге уходят пользователи
+- Какой % доходит до цели
+- Как меняется со временем
+
+*Всё это видно в Firebase Console → Analytics*
 
 ---
 
@@ -295,17 +387,17 @@ try {
 | Сервис | Лимит |
 |--------|-------|
 | Authentication | Без ограничений |
+| Analytics | Без ограничений |
 | Firestore | 1 ГБ, 50K чтений/день |
-| Storage | 5 ГБ |
 | Cloud Functions | ❌ Недоступны |
 
 ## Blaze (pay-as-you-go)
 
 | Сервис | Цена |
 |--------|------|
+| Analytics | Бесплатно |
 | Firestore чтения | $0.036 / 100K |
 | Firestore записи | $0.108 / 100K |
-| Storage | $0.026 / ГБ / месяц |
 
 *Бесплатные лимиты Spark сохраняются в Blaze*
 
@@ -328,7 +420,7 @@ flutterfire configure --project=your-project-id
 ## 3. Добавление зависимостей
 
 ```bash
-flutter pub add firebase_core firebase_auth cloud_firestore
+flutter pub add firebase_core firebase_auth cloud_firestore firebase_analytics
 ```
 
 ## 4. Инициализация
@@ -350,8 +442,9 @@ void main() async {
 🔥 **Показ приложения**
 
 - Email/Password авторизация
-- Google Sign-In
 - Анонимный вход
+- Firestore: создание/выполнение/удаление задач
+- Analytics: логирование событий
 
 ---
 
