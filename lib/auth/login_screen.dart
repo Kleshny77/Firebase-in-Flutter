@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../main.dart'; // для analytics
 
 class LoginScreen extends StatefulWidget {
@@ -67,6 +69,45 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _signInWithGoogle() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      UserCredential credential;
+
+      if (kIsWeb) {
+        final provider = GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'});
+        credential = await FirebaseAuth.instance.signInWithPopup(provider);
+      } else {
+        final googleUser = await GoogleSignIn().signIn();
+        if (googleUser == null) {
+          if (mounted) setState(() => _loading = false);
+          return;
+        }
+        final googleAuth = await googleUser.authentication;
+        final oAuthCredential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
+        credential = await FirebaseAuth.instance.signInWithCredential(oAuthCredential);
+      }
+
+      final user = credential.user;
+      if (user != null) {
+        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+          'email': user.email,
+          'provider': 'google',
+          'lastLogin': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      }
+
+      analytics.logLogin(loginMethod: 'google');
+    } catch (e) {
+      setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -108,6 +149,12 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 8),
             OutlinedButton(onPressed: _loading ? null : _register, child: const Text('Зарегистрироваться')),
             const Divider(height: 32),
+            OutlinedButton.icon(
+              onPressed: _loading ? null : _signInWithGoogle,
+              icon: const Icon(Icons.login),
+              label: const Text('Войти через Google'),
+            ),
+            const SizedBox(height: 8),
             TextButton(onPressed: _loading ? null : _signInAnonymous, child: const Text('Войти анонимно')),
           ],
         ),
@@ -122,4 +169,3 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 }
-
