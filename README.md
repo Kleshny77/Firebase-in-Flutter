@@ -1,16 +1,21 @@
-# test_flutter
+# Firebase in Flutter
 
-A new Flutter project.
+Демонстрационное Flutter-приложение и материалы доклада о Firebase. На примере списка задач показаны вход в приложение, хранение задач в Cloud Firestore и отправка диагностических событий в Crashlytics.
 
-## Getting Started
+## Что посмотреть
 
-This project is a starting point for a Flutter application.
+- [Материалы доклада](FIREBASE_PRESENTATION.md) — обзор Firebase и примеры интеграции.
+- [Экран входа](lib/auth/login_screen.dart) — пример работы с Firebase Authentication.
+- [Список задач](lib/tasks/tasks_screen.dart) — добавление и удаление задач, изменение статуса и приоритета, примеры логирования.
 
-A few resources to get you started if this is your first Flutter project:
+## Запуск со своим Firebase
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+Создайте тестовый проект Firebase, включите способ входа по email и паролю и настройте Cloud Firestore. Сгенерируйте конфигурацию FlutterFire для выбранной платформы.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+flutter pub get
+flutterfire configure
+flutter run
+```
+
+Команда `flutter devices` покажет доступные устройства. Для проверки Crashlytics используйте тестовый проект и поддерживаемую платформу.
