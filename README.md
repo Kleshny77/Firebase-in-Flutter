@@ -21,3 +21,11 @@ flutter run
 ```
 
 Команда `flutter devices` покажет доступные устройства. Для проверки Crashlytics используйте тестовый проект и поддерживаемую платформу.
+
+## Правила доступа Firestore
+
+[Правила](firestore.rules) разрешают операции с профилем и задачами только их владельцу. Для проверки используйте Firebase Emulator Suite с локальным проектом `demo-flutter-tasks`. При развёртывании сверяйте ID своего Firebase-проекта и ограничьте клиентский API-ключ сервисами Firebase в Google Cloud. Развёртывание выполняйте только в выбранном тестовом проекте.
+
+```bash
+firebase emulators:start --only firestore --project demo-flutter-tasks
+```

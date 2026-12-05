@@ -1,1 +1,25 @@
-{"flutter":{"platforms":{"ios":{"default":{"projectId":"flutter-1d7f7","appId":"1:1066363102502:ios:0c67516d8a117d73438de7","uploadDebugSymbols":false,"fileOutput":"ios/Runner/GoogleService-Info.plist"}},"dart":{"lib/firebase_options.dart":{"projectId":"flutter-1d7f7","configurations":{"ios":"1:1066363102502:ios:0c67516d8a117d73438de7"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "ios": {
+        "default": {
+          "projectId": "flutter-1d7f7",
+          "appId": "1:1066363102502:ios:0c67516d8a117d73438de7",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "flutter-1d7f7",
+          "configurations": {
+            "ios": "1:1066363102502:ios:0c67516d8a117d73438de7"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}

@@ -21,3 +21,11 @@ flutter run
 ```
 
 Run `flutter devices` to see the available devices. Use a test project and a supported platform when testing Crashlytics.
+
+## Firestore access rules
+
+The [Firestore rules](firestore.rules) allow profiles and tasks to be accessed only by their owner. To verify the rules, use Firebase Emulator Suite with the local project `demo-flutter-tasks`. Before deploying, check your Firebase project ID and restrict the client API key to Firebase services in Google Cloud. Deploy the rules to your chosen test project.
+
+```bash
+firebase emulators:start --only firestore --project demo-flutter-tasks
+```
